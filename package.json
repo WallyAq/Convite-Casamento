@@ -1,10 +1,26 @@
 {
-  "name": "convite-alessandra-bernardo",
+  "name": "convite-bianca-enderson",
   "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node server.mjs",
-    "dev": "node server.mjs"
+    "start": "node --env-file-if-exists=.env server.mjs",
+    "dev": "node --env-file-if-exists=.env server.mjs",
+    "build": "node backend/build.mjs",
+    "admin:setup-link": "node --env-file-if-exists=.env backend/setup-link.mjs",
+    "admin:create": "node --env-file-if-exists=.env backend/create-admin.mjs",
+    "db:backup": "node --env-file-if-exists=.env backend/backup.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:browser": "node --test tests/browser.e2e.mjs"
+  },
+  "engines": {
+    "node": ">=24.11.0 <25"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.18.0",
+    "read-excel-file": "^9.3.20"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.1"
   }
 }

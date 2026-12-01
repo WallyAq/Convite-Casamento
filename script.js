@@ -1,5 +1,5 @@
 // Altere os dados e os links aqui para personalizar o convite.
-// Os dois links sem destino também não estavam vinculados na referência.
+// Confirmação e presentes usam os formulários de guest.js quando não há link externo.
 const convite = {
   noiva: "Maria Bianca Rodrigues Barreto",
   noivo: "Enderson Nunes de Oliveira",
@@ -73,7 +73,7 @@ document.querySelector("#app").innerHTML = `
     <footer class="signature layer"><p>COM CARINHO,</p><div class="couple-names" aria-label="${escapeHTML(`${convite.noiva} e ${convite.noivo}`)}">${nomes()}</div></footer>
   </article>
   <dialog class="information" aria-labelledby="information-title" aria-describedby="information-description">
-    <h2 id="information-title"></h2><p id="information-description"></p>
+    <h2 id="information-title"></h2><div id="information-description"></div>
     <form method="dialog"><button class="dialog-close" autofocus>Fechar</button></form>
   </dialog>
   <audio id="background-music" src="assets/Eu%20e%20Minha%20Casa_spotdown.org.mp3" loop preload="metadata" aria-hidden="true"></audio>
@@ -294,6 +294,7 @@ const descriptions = {
 
 document.querySelectorAll("[data-information]").forEach((button) => {
   button.addEventListener("click", () => {
+    if (window.openGuestArea) { window.openGuestArea(button.dataset.information); return; }
     const [title, description] = descriptions[button.dataset.information];
     document.querySelector("#information-title").textContent = title;
     document.querySelector("#information-description").textContent = description;

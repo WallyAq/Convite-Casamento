@@ -1,0 +1,12 @@
+# A pasta public é o único conteúdo estático publicado.
+.git
+.env
+.env.*
+data
+backups
+tests
+test-results
+node_modules
+server.mjs
+README.md
+public

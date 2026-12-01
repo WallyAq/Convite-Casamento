@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+  <title>Com carinho | Painel do casal</title>
+  <link rel="stylesheet" href="/style.css?v=convite-20261201">
+  <script src="/admin.js?v=2" defer></script>
+</head>
+<body class="admin-page feature-area">
+  <main class="admin-shell">
+    <header class="admin-header"><div><p class="eyebrow">Com carinho · Organização do casamento</p><h1>Painel do casal</h1><p class="couple-signature">Maria Bianca &amp; Enderson</p></div>
+      <div class="button-row"><a class="feature-button" href="/" target="_blank" rel="noopener">Ver convite ↗</a><button class="feature-button" id="logout" hidden>Sair</button></div></header>
+    <div id="message" class="feature-message" role="status" aria-live="polite"></div>
+    <section id="setup-section" class="login-card" hidden><h2>O começo dessa história</h2><p>Escolham o usuário e a senha para acessar o painel do casal. Este link de configuração só permite criar a primeira conta.</p>
+      <form id="setup-form"><label>Usuário<input name="username" required minlength="3" maxlength="100" pattern="[a-zA-Z0-9._@\-]+" autocomplete="username" autocapitalize="none"></label>
+        <label>Nova senha (mínimo de 12 caracteres)<input type="password" name="password" required minlength="12" maxlength="200" autocomplete="new-password"></label>
+        <label>Repita a senha<input type="password" name="confirmation" required minlength="12" maxlength="200" autocomplete="new-password"></label>
+        <button class="feature-button primary">Criar acesso do casal</button></form>
+    </section>
+    <section id="login-section" class="login-card" hidden><h2>Bem-vindos</h2><p>Entrem para cuidar dos detalhes desse dia.</p>
+      <form id="login-form"><label>Usuário<input name="username" required minlength="3" maxlength="100" autocomplete="username" autocapitalize="none"></label>
+      <label>Senha<input type="password" name="password" required maxlength="200" autocomplete="current-password"></label><button class="feature-button primary">Entrar</button></form>
+    </section>
+    <p id="loading" role="status">Carregando o painel…</p>
+    <div id="dashboard" hidden>
+      <div id="summary" class="summary-grid"></div>
+      <p id="sync-status" class="feature-note" role="status"></p>
+      <nav class="admin-tabs" aria-label="Áreas do painel"><button class="feature-button" data-tab="guests" aria-pressed="true">Convidados</button><button class="feature-button" data-tab="gifts" aria-pressed="false">Presentes</button><button class="feature-button" data-tab="settings" aria-pressed="false">Contato do casal</button></nav>
+      <section id="guests-panel" aria-label="Gerenciar convidados">
+        <div class="section-heading"><h2>Pessoas queridas</h2><button class="feature-button primary" data-new="guests">Adicionar convidado</button></div>
+        <details class="import-area"><summary>Importar convidados por CSV ou Excel</summary><p class="feature-note">Colunas: nome, telefone, acompanhantes. Máximo de 1000 linhas e 2 MB. Telefones como texto, com DDD. Nomes e telefones repetidos serão rejeitados. Nenhuma linha é salva se houver erro.</p><button class="feature-button" data-template="guests">Baixar modelo CSV</button>
+          <form data-import="guests"><label>Arquivo CSV UTF-8 ou Excel .xlsx<input type="file" name="file" accept=".csv,.xlsx" required></label><button class="feature-button" type="submit">Importar convidados</button></form></details>
+        <div class="filters"><label>Pesquisar por nome<input type="search" id="guest-search" placeholder="Nome do convidado"></label><label>Resposta<select id="guest-filter"><option value="">Todas</option><option value="pending">Sem resposta</option><option value="confirmed">Confirmou</option><option value="declined">Recusou</option></select></label></div>
+        <div id="guest-list" class="admin-list"></div>
+      </section>
+      <section id="gifts-panel" aria-label="Gerenciar presentes" hidden>
+        <div class="section-heading"><h2>Gestos de carinho</h2><button class="feature-button primary" data-new="gifts">Adicionar presente</button></div>
+        <details class="import-area"><summary>Importar presentes por CSV ou Excel</summary><p class="feature-note">Colunas: nome, descricao, imagem, valor, link, ativo. Só nome é obrigatório. Valor em reais (199,90), sem separador de milhar. Ativo: sim ou não. Imagens e links devem começar com https://. Até 1000 linhas e 2 MB.</p><button class="feature-button" data-template="gifts">Baixar modelo CSV</button>
+          <form data-import="gifts"><label>Arquivo CSV UTF-8 ou Excel .xlsx<input type="file" name="file" accept=".csv,.xlsx" required></label><button class="feature-button" type="submit">Importar presentes</button></form></details>
+        <div class="filters"><label>Pesquisar presente<input type="search" id="gift-search" placeholder="Nome do presente"></label><label>Disponibilidade<select id="gift-filter"><option value="">Todos</option><option value="available">Disponível</option><option value="reserved">Reservado</option><option value="unavailable">Indisponível</option></select></label></div>
+        <div id="gift-list" class="admin-list"></div>
+      </section>
+      <section id="settings-panel" hidden><h2>Uma mensagem para vocês</h2><form id="settings-form" class="settings-card"><label>Nome do casal nas mensagens<input name="couple_name" required minlength="2" maxlength="150"></label><label>WhatsApp do casal (país + DDD + número)<input name="whatsapp" type="tel" maxlength="20" placeholder="5585999999999"></label><p class="feature-note">Os convidados poderão abrir o WhatsApp com a mensagem pronta. O envio depende da confirmação deles no aplicativo.</p><button class="feature-button primary">Salvar contato</button></form></section>
+    </div>
+  </main>
+  <dialog id="editor" class="editor feature-area" aria-labelledby="editor-title"><h2 id="editor-title"></h2><div id="editor-message" class="feature-message" role="alert"></div><form id="editor-form"></form></dialog>
+  <dialog id="link-dialog" class="editor feature-area" aria-labelledby="link-title"><h2 id="link-title">Convite individual</h2><p>Compartilhe este link apenas com o convidado. Quem o possui pode responder por ele.</p><label>Link<input id="invite-link" readonly class="link-field"></label><form method="dialog"><button class="feature-button">Fechar</button></form></dialog>
+</body>
+</html>
