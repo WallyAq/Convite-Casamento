@@ -399,6 +399,10 @@ html { scroll-behavior: smooth; }
 .badge.declined, .badge.unavailable { border-style: dashed; }
 .badge.reserved { background: var(--button-hover); color: var(--ink); }
 .guest-actions { margin-top: 28px; }
+.confirmation-card { margin-block: 28px; padding-block: 24px; border-block: 1px solid var(--button-border); scroll-margin-top: 24px; }
+.confirmation-card > p:first-child { margin-top: 0; }
+.confirmation-card form { margin-block: 20px; }
+.confirmation-card h3 { font-size: 23px; }
 .admin-page { background: var(--paper); }
 .admin-shell { max-width: 1120px; margin: auto; padding: 48px 32px 80px; }
 .admin-header { display: flex; gap: 28px; justify-content: space-between; align-items: center; margin-bottom: 36px; border-bottom: 1px solid var(--button-border); padding-bottom: 32px; }

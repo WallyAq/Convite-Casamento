@@ -43,7 +43,7 @@
       <p>${esc(g.phone || 'Telefone não informado')} · Limite: ${g.max_companions} acompanhante(s)</p>
       ${g.companions.length ? `<p>Acompanhantes: ${g.companions.map(esc).join(', ')}</p>` : ''}
       <p>Presente: ${esc(g.gift_name || 'Nenhum escolhido')}</p></div>
-      <div class="button-row"><button class="feature-button" data-copy="${g.id}">Copiar convite</button><button class="feature-button" data-edit="guests" data-id="${g.id}">Editar</button><button class="feature-button" data-rotate="${g.id}">Renovar link</button><button class="feature-button danger" data-delete="guests" data-id="${g.id}">Excluir</button></div></article>`).join('') || '<p>Nenhum convidado encontrado.</p>');
+      <div class="button-row"><button class="feature-button" data-copy="${g.id}">Copiar convite</button><button class="feature-button" data-edit="guests" data-id="${g.id}">Editar</button><button class="feature-button danger" data-delete="guests" data-id="${g.id}">Excluir</button></div></article>`).join('') || '<p>Nenhum convidado encontrado.</p>');
   }
   function renderGifts() {
     const query = normalize($('#gift-search').value), filter = $('#gift-filter').value;
@@ -61,7 +61,7 @@
   }
   function renderSummary() {
     const summary = data.summary;
-    $('#summary').innerHTML = [ ['total','Convites cadastrados'], ['confirmed','Confirmaram'], ['declined','Recusaram'], ['pending','Sem resposta'], ['attendees','Pessoas confirmadas¹'], ['available_gifts','Presentes disponíveis'], ['reserved_gifts','Presentes reservados'] ]
+    $('#summary').innerHTML = [ ['total','Convidados cadastrados'], ['confirmed','Confirmaram'], ['declined','Recusaram'], ['pending','Sem resposta'], ['attendees','Pessoas confirmadas¹'], ['available_gifts','Presentes disponíveis'], ['reserved_gifts','Presentes reservados'] ]
       .map(([key, label]) => `<div class="summary-card"><strong>${summary[key]}</strong><span>${label}</span></div>`).join('');
   }
   async function refresh(initial = false) {
@@ -157,9 +157,8 @@
     if (button.dataset.new) { editor(button.dataset.new); return; }
     if (button.dataset.edit) { editor(button.dataset.edit, data[button.dataset.edit].find(item => item.id === Number(button.dataset.id))); return; }
     if (button.dataset.copy) {
-      const guest = data.guests.find(g => g.id === Number(button.dataset.copy));
-      const link = `${location.origin}/#convite=${guest.access_token}`;
-      try { await navigator.clipboard.writeText(link); message(`Convite de ${guest.name} copiado.`); }
+      const link = `${location.origin}/`;
+      try { await navigator.clipboard.writeText(link); message('Link do convite copiado. Compartilhe com todos os convidados.'); }
       catch { $('#invite-link').value = link; $('#link-dialog').showModal(); $('#invite-link').select(); }
       return;
     }
@@ -167,10 +166,6 @@
       const kind = button.dataset.delete;
       if (!confirm(`Excluir este ${kind === 'guests' ? 'convidado e suas respostas' : 'presente'}? A reserva vinculada também será removida. Esta ação não pode ser desfeita.`)) return;
       void mutation(() => api(`/api/admin/${kind}/${button.dataset.id}`, 'DELETE'), 'Registro excluído.'); return;
-    }
-    if (button.dataset.rotate) {
-      if (!confirm('Renovar o link? O link anterior deixará de funcionar imediatamente. Depois, copie e envie o novo convite.')) return;
-      void mutation(() => api(`/api/admin/guests/${button.dataset.rotate}/rotate-link`, 'POST', {}), 'Link renovado. Copie e envie o novo convite.'); return;
     }
     if (button.dataset.release) {
       if (!confirm('Liberar esta reserva? O convidado perderá a escolha e o presente poderá ser reservado novamente, se estiver ativo.')) return;

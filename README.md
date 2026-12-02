@@ -1,6 +1,6 @@
 # Convite de Maria Bianca e Enderson
 
-Convite em português com fotos, fontes locais, animações de entrada, música, localização da cerimônia e da recepção. Inclui painel do casal, RSVP individual, acompanhantes, lista de presentes e mensagens preenchidas no WhatsApp.
+Convite em português com fotos, fontes locais, animações de entrada, música, localização da cerimônia e da recepção. Inclui painel do casal, confirmação pública de presença, acompanhantes, lista de presentes e mensagens preenchidas no WhatsApp.
 
 A aplicação suporta **Vercel + Turso** em produção e **SQLite local** em desenvolvimento. O visual do convite é o mesmo nas duas opções.
 
@@ -20,19 +20,19 @@ O comando `admin:create` pede usuário e senha com entrada oculta (mínimo de 12
 - Convite: `http://127.0.0.1:4173/`
 - Painel: `http://127.0.0.1:4173/admin`
 
-No painel, configure **Contato do casal**, cadastre convidados e presentes e use **Copiar convite** para obter os links individuais. Nenhum convidado ou presente fictício é inserido no banco da aplicação. As massas dos testes são temporárias e isoladas.
+No painel, configure **Contato do casal**, cadastre convidados e presentes e use **Copiar convite** para compartilhar o mesmo link com todos. Os convidados também podem se cadastrar ao confirmar no site. Nenhum convidado ou presente fictício é inserido no banco da aplicação. As massas dos testes são temporárias e isoladas.
 
 ## Como usar
 
 **Convidados:** cadastro e edição com nome, telefone e limite de acompanhantes (0 a 20), pesquisa por nome, filtros de resposta, acompanhantes confirmados e presente escolhido. Os indicadores distinguem número de convites e número de pessoas confirmadas, incluindo acompanhantes. Nomes são normalizados sem acentos/espaços extras para bloquear duplicados; telefones também têm unicidade. Números de 10/11 dígitos sem `+` são brasileiros e recebem `55`; outros países devem começar com `+` e seu código. Para homônimos, use o nome completo com um identificador que os diferencie.
 
-**Links individuais:** o formato é `https://seu-dominio/#convite=TOKEN`. O token tem 256 bits aleatórios; não é um ID sequencial. O fragmento não vai na URL da requisição nem no cabeçalho Referer. Após validar o token, o navegador remove o fragmento e recebe um cookie HttpOnly, válido por até 30 dias. O link permanece reutilizável enquanto não for revogado. **Renovar link** invalida o link e os cookies anteriores imediatamente; envie o novo ao convidado. Quem possui o link pode responder: compartilhe-o apenas com o destinatário. Não há reconhecimento de identidade civil nem OTP por telefone.
+**Confirmação sem link individual:** todos abrem o mesmo endereço do convite. Na primeira confirmação, a pessoa informa nome completo e telefone com DDD. O site cria uma sessão HttpOnly de até 30 dias para atualizar a resposta no mesmo navegador. Um cadastro prévio do casal é aproveitado se o nome e o telefone coincidirem; se o cadastro não tinha telefone, ele é preenchido. Uma resposta já registrada não é reaberta apenas por nome e telefone: use a sessão original ou peça ao casal para alterar pelo painel. Links antigos continuam compatíveis, mas não são gerados pela interface.
 
-**RSVP:** os botões originais do convite abrem um formulário com nome e resposta atual. O convidado pode confirmar ou recusar e atualizar a resposta. Acompanhantes têm nome obrigatório e não podem exceder o limite. Recusar remove os acompanhantes; uma reserva de presente existente permanece até o casal liberá-la. Se outro convite for aberto em outra aba, o envio verifica a identidade exibida antes de gravar.
+**RSVP:** os botões originais do convite abrem um formulário com nome e resposta atual. O convidado pode confirmar ou recusar e atualizar a resposta. Acompanhantes têm nome obrigatório e não podem exceder o limite. Recusar remove os acompanhantes; uma reserva de presente existente permanece até o casal liberá-la. Se a sessão mudar em outra aba, o envio verifica a identidade exibida antes de gravar.
 
 **Presentes:** nome, descrição, URL da imagem, preço opcional em reais e link opcional para loja. Sem imagem, aparece um coração; imagens que falharem têm a mesma alternativa. Status derivado: reservado se houver reserva; disponível se ativo e sem reserva; indisponível se desativado e sem reserva. Desativar preserva reservas existentes. O casal pode liberar uma reserva para permitir nova escolha. Excluir convidado ou presente remove a reserva associada após confirmação na interface.
 
-A lista pode ser consultada por qualquer visitante pelo botão **Lista de presentes** do convite geral, sem link individual. O endpoint público `/api/gifts` retorna só os dados dos presentes e sua disponibilidade, sem nomes de convidados, tokens ou autores de reservas. Para registrar uma escolha ou responder ao RSVP, o convidado continua usando seu link individual. O casal cadastra os itens em `/admin`; a lista pública oferece um atalho para esse painel protegido.
+A lista pode ser consultada por qualquer visitante pelo botão **Lista de presentes** do convite geral, sem link individual. O endpoint público `/api/gifts` retorna só os dados dos presentes e sua disponibilidade, sem nomes de convidados, tokens ou autores de reservas. Ao escolher um presente, a própria aba mostra o formulário **Confirmar presença e presente**. Nome e telefone são obrigatórios na primeira confirmação. A presença e a reserva são salvas na mesma transação: se o item ficou indisponível, nenhuma confirmação parcial é criada. O endpoint `/api/confirmation` cria ou aproveita um cadastro pendente, confirma a presença e reserva o item; novas confirmações têm limite de 30 tentativas por IP a cada 15 minutos. Sem presente, o mesmo fluxo confirma apenas a presença. Reservas exigem presença confirmada. O casal cadastra os itens em `/admin`; a lista pública oferece um atalho para esse painel protegido.
 
 **WhatsApp:** após salvar a resposta ou escolher um presente, há um link oficial `wa.me` com nome, resposta/acompanhantes ou presente. Informe o número do casal com país e DDD, por exemplo `5585999999999`. O convidado precisa tocar em enviar dentro do WhatsApp. Não existe envio automático, integração paga ou uso da WhatsApp Business Platform.
 
@@ -90,7 +90,7 @@ O backend aproveita o servidor Node.js existente. Usa `node:http`, `node:crypto`
 | `sessions` | hash do token, administrador (N:1), expiração de 12 horas |
 | `login_attempts` | hash do IP, contador e janela de 15 minutos |
 | `admin_setup` | hash de link temporário de configuração e expiração; só permite a primeira conta |
-| `guests` | ID, nome, telefone, chave normalizada única, limite, token individual único |
+| `guests` | ID, nome, telefone, chave normalizada única, limite, token interno de sessão único |
 | `rsvps` | convidado (1:0..1), confirmed/declined, data da resposta |
 | `companions` | nome e convidado (N:1); trigger de limite e resposta confirmada |
 | `gifts` | nome, descrição, imagem, preço em centavos, loja, ativo |
@@ -110,8 +110,8 @@ No Turso, as reservas usam transação remota no modo `write`, compartilhada por
 - Login tem limite persistente de 10 tentativas por IP a cada 15 minutos e limite de hashes simultâneos.
 - Toda mutação exige cabeçalho próprio e verifica origem/site; não há CORS aberto.
 - Todas as rotas administrativas de dados validam sessão no servidor. `/admin` e seu HTML contêm apenas a interface vazia; os dados são buscados após autenticação.
-- O acesso de convidados é restrito ao cookie do link individual. Listas de convidados, telefones, tokens e autores das reservas não são expostos pela API de convidados.
-- Senhas e tokens não são registrados pelo servidor. Tokens de convidados ficam no banco privado para o casal recuperar os links; proteja backups e o acesso ao volume.
+- A confirmação inicial é pública, com nome, telefone e confirmação explícita. Atualizações posteriores usam o cookie emitido nesse navegador. Listas de convidados, telefones, tokens e autores das reservas não são expostos pela API de convidados.
+- Senhas e tokens não são registrados pelo servidor. Tokens de sessão de convidados ficam no banco privado; proteja backups e o acesso ao volume.
 - SQL preparado, validação de nomes, limites, preços, URLs HTTP/HTTPS, escaping no frontend, CSP e Referrer-Policy. Imagens remotas não recebem o link do convite como Referer.
 - Só uma lista explícita de arquivos e mídia é servida; `.env`, banco, backups, fontes do backend e dependências são bloqueados.
 
@@ -146,7 +146,7 @@ Node.js, SQLite e execução local não exigem assinatura. Na Vercel, o Turso ma
 3. O build copia somente HTML, CSS, JavaScript do navegador e mídia utilizada. Fonte do backend, banco, configurações e backups ficam fora do conteúdo estático publicado.
 4. A primeira chamada à API cria as tabelas ausentes no Turso sem apagar dados. Nenhum arquivo SQLite é gravado em `/tmp`.
 5. Crie a primeira conta pelo link de configuração temporário ou execute `npm run admin:create` com as credenciais Turso configuradas apenas no ambiente local de provisionamento. A interface pede usuário e senha de pelo menos 12 caracteres.
-6. Configure o WhatsApp no painel e cadastre/importe os dados reais. Teste um link individual e a reserva antes de compartilhar os convites.
+6. Configure o WhatsApp no painel e cadastre/importe os dados reais. Teste a confirmação pelo link geral e a reserva antes de compartilhar o convite.
 
 Se tiver as credenciais do banco no `.env` local ignorado, gere um link válido por 24 horas:
 
@@ -164,8 +164,8 @@ Credenciais marcadas como Secret/Sensitive podem vir vazias em `vercel env pull`
 2. Configure `NODE_ENV=production`, `APP_ORIGIN=https://seu-dominio`, `DATABASE_PATH` no volume persistente e `HOST/PORT` internos.
 3. Execute `npm run admin:create` no servidor para criar a conta do casal, sem credenciais de exemplo.
 4. Execute `npm start` com um gerenciador de processos/reinício e um proxy HTTPS apontando para a porta interna. Configure o proxy para aceitar só o domínio esperado e limitar uploads a 2 MB. O Node exige HTTPS na origem configurada em produção.
-5. Configure o WhatsApp no painel, importe os dados reais, teste um link individual em janela anônima, confirme uma presença e reserve um presente de teste. Libere/remova os dados de teste pelo painel.
-6. Só então compartilhe os links reais. Configure backup regular e teste uma restauração antes do evento.
+5. Configure o WhatsApp no painel, importe os dados reais, abra o link geral em janela anônima, confirme uma presença e reserve um presente de teste. Libere/remova os dados de teste pelo painel.
+6. Só então compartilhe o link do convite. Configure backup regular e teste uma restauração antes do evento.
 
 ### Backups e restauração
 
@@ -179,7 +179,7 @@ npm run db:backup -- ./backups/antes-da-importacao.sqlite
 
 Usa a API de backup do SQLite para obter uma cópia consistente mesmo com o servidor em execução, incluindo dados ainda no WAL. Não copie apenas o arquivo `.sqlite` enquanto o servidor estiver gravando. `backups/` é privado, ignorado no Git e nunca servido por HTTP; envie cópias a um destino protegido fora da máquina.
 
-Para restaurar: pare completamente o servidor, preserve uma cópia de segurança da pasta de dados antiga (incluindo eventuais WAL/SHM), restaure o backup em **uma pasta nova**, aponte `DATABASE_PATH` para ele e reinicie. Isso evita combinar o arquivo restaurado com WAL/SHM antigos. Backups contêm nomes, telefones, hashes e links individuais; restrinja acesso e remova os dados quando não forem mais necessários.
+Para restaurar: pare completamente o servidor, preserve uma cópia de segurança da pasta de dados antiga (incluindo eventuais WAL/SHM), restaure o backup em **uma pasta nova**, aponte `DATABASE_PATH` para ele e reinicie. Isso evita combinar o arquivo restaurado com WAL/SHM antigos. Backups contêm nomes, telefones, hashes e tokens de sessão; restrinja acesso e remova os dados quando não forem mais necessários.
 
 ## Validação
 
@@ -188,7 +188,7 @@ npm test
 npm run test:browser
 ```
 
-O primeiro comando usa o test runner do Node e bancos temporários reais: autenticação, logout, bloqueio de arquivos privados, CSRF, tentativas de login, CRUD, duplicados, revogação de link, confirmação/recusa/atualização, limite de acompanhantes no banco, isolamento, concorrência de reservas com requisições simultâneas, unicidade SQL, preços/URLs, imports CSV/XLSX com rollback, persistência e cookies de produção. Inclui o adaptador libSQL real, duas conexões/instâncias concorrentes, transações, rollback de batch, configuração da primeira conta e a lista de arquivos publicados pelo build.
+O primeiro comando usa o test runner do Node e bancos temporários reais: autenticação, logout, bloqueio de arquivos privados, CSRF, tentativas de login, CRUD, duplicados, compatibilidade de links antigos, confirmação pública sem link, confirmação/recusa/atualização, limite de acompanhantes no banco, isolamento, concorrência de reservas com requisições simultâneas, unicidade SQL, preços/URLs, imports CSV/XLSX com rollback, persistência e cookies de produção. Inclui o adaptador libSQL real, duas conexões/instâncias concorrentes, transações, rollback de batch, configuração da primeira conta e a lista de arquivos publicados pelo build.
 
 O segundo usa Playwright com Google Chrome instalado (`channel: chrome`). Para outro executável Chromium, defina `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`. Cobre painel, cadastro, importação, filtros, RSVP, acompanhantes, reserva, persistência após recarregar, mensagens `wa.me`, imagem indisponível, atualização do painel, música pausada ao perder foco e ausência de overflow em 390px. Capturas ficam em `test-results/`, fora do Git. Nenhum teste envia mensagem ou grava dados no banco real.
 

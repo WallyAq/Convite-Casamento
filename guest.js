@@ -5,7 +5,7 @@
   dialog.classList.add('feature-area');
   const esc = escapeHTML;
   const labels = { available: 'Disponível', reserved: 'Reservado', unavailable: 'Indisponível' };
-  let guest = null, settings = {}, view = '', opening = 0, busy = false, authError = '';
+  let guest = null, settings = {}, view = '', opening = 0, busy = false, authError = '', catalog = [];
   const money = cents => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(cents / 100);
   async function request(url, method = 'GET', body) {
     let response;
@@ -42,11 +42,21 @@
     catch (error) { if (error.status !== 401) throw error; guest = null; }
   }
   const giftList = () => request(guest ? '/api/guest/gifts' : '/api/gifts');
-  function accessPrompt() {
-    content.innerHTML = `<p>${esc(authError || 'Para confirmar sua presença, abra o convite individual que o casal enviou para você.')}</p>
-      <p class="feature-note">Você pode consultar a lista de presentes pelo link geral do convite.</p>
-      <button class="feature-button" data-switch="presentes">Ver lista de presentes</button>
-      <p class="feature-note">Para cadastrar convidados e presentes, <a href="/admin">acesse o painel do casal</a>.</p>`;
+  function confirmation(item = null) {
+    const target = item ? content.querySelector('[data-confirmation]') : content;
+    target.innerHTML = `<section class="confirmation-card" aria-label="Confirmar presença${item ? ' e presente' : ''}">
+      ${item ? `<h3>Sua escolha: ${esc(item.name)}</h3><p>A escolha será reservada ao confirmar abaixo.</p>` : '<p>Será uma alegria ter você com a gente. Preencha seus dados para confirmar.</p>'}
+      <div class="feature-message" data-confirmation-message role="status" aria-live="polite"></div>
+      <form id="public-confirmation-form" ${item ? `data-gift-id="${item.id}"` : ''}>
+        ${guest ? `<p>Confirmação em nome de <strong>${esc(guest.name)}</strong>.</p>` : `<label>Nome completo<input name="name" required minlength="2" maxlength="150" autocomplete="name"></label>
+        <label>Telefone com DDD<input name="phone" type="tel" required maxlength="30" autocomplete="tel" placeholder="(85) 99999-9999"></label>`}
+        <label class="inline-label"><input type="checkbox" name="confirmed" required>Confirmo minha presença no casamento</label>
+        <button class="feature-button primary" type="submit">${item ? 'Confirmar presença e presente' : 'Confirmar minha presença'}</button>
+      </form>
+      <p class="feature-note">Depois de confirmar, você pode atualizar a resposta neste navegador. Para alterações em outro aparelho, fale com o casal.</p>
+      ${item ? '<button class="feature-button" data-switch="presentes">Voltar à lista</button>' : '<button class="feature-button" data-switch="presentes">Ver lista de presentes</button>'}
+    </section>`;
+    if (item) target.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
   function notice(message, error = false) {
     const box = content.querySelector('[data-message]');
@@ -97,6 +107,7 @@
     });
   }
   function renderGifts(gifts) {
+    catalog = gifts;
     const grid = content.querySelector('[data-gift-grid]');
     if (!grid) return;
     grid.innerHTML = gifts.length ? gifts.map(item => `<article class="gift-card">
@@ -105,7 +116,7 @@
       <h3>${esc(item.name)}</h3><p>${esc(item.description)}</p>
       ${item.price_cents !== null ? `<p>${esc(money(item.price_cents))}</p>` : ''}
       ${item.external_url ? `<a href="${esc(item.external_url)}" target="_blank" rel="noopener noreferrer">Ver detalhes na loja ↗</a>` : ''}
-      <button class="feature-button primary" ${guest ? `data-reserve="${item.id}"` : 'data-require-invite'} ${guest?.gift || item.status !== 'available' || busy ? 'disabled' : ''}>${item.mine ? 'Escolha registrada' : item.status === 'available' ? 'Escolher este presente' : labels[item.status]}</button></div></article>`).join('')
+      <button class="feature-button primary" data-reserve="${item.id}" ${guest?.gift || item.status !== 'available' || busy ? 'disabled' : ''}>${item.mine ? 'Escolha registrada' : item.status === 'available' ? 'Escolher este presente' : labels[item.status]}</button></div></article>`).join('')
       : '<p>A lista de presentes está sendo preparada pelo casal. Volte em breve.</p>';
     grid.querySelectorAll('img').forEach(img => img.addEventListener('error', () => {
       const fallback = document.createElement('div'); fallback.className = 'gift-placeholder'; fallback.textContent = '♡'; fallback.setAttribute('aria-label', 'Imagem indisponível'); img.replaceWith(fallback);
@@ -113,7 +124,8 @@
   }
   async function gifts() {
     content.innerHTML = `${welcome()}<div data-message class="feature-message" role="status" aria-live="polite"></div>
-      <div data-selection>${guest?.gift ? `<p>Você escolheu <strong>${esc(guest.gift.name)}</strong>. Para trocar, entre em contato com o casal.</p>${whatsapp('gift')}` : guest ? '<p>Escolha um presente com carinho. Cada convidado pode reservar um item.</p>' : '<p>Presentes escolhidos pelo casal para a nova casa.</p><p class="feature-note">Você pode ver todos os itens abaixo. Para registrar sua escolha e reservar um presente, abra seu convite individual enviado pelo casal.</p>'}</div>
+      <div data-selection>${guest?.gift ? `<p>Você escolheu <strong>${esc(guest.gift.name)}</strong>. Para trocar, entre em contato com o casal.</p>${whatsapp('gift')}` : '<p>Presentes escolhidos pelo casal para a nova casa.</p><p class="feature-note">Escolha um item e confirme sua presença e o presente aqui mesmo. Cada convidado pode reservar um presente.</p>'}</div>
+      <div data-confirmation></div>
       <p class="feature-note">A reserva não realiza uma compra. A disponibilidade é atualizada a cada 8 segundos.</p>
       <div class="gift-grid" data-gift-grid aria-busy="true"><p>Carregando presentes…</p></div>
       <div class="guest-actions"><button class="feature-button" data-switch="confirmacao">Confirmar presença</button></div>
@@ -130,7 +142,7 @@
       await ready;
       [, settings] = await Promise.all([identifyGuest(), request('/api/settings')]);
       if (run !== opening || !dialog.open) return;
-      if (kind === 'presentes') await gifts(); else if (guest) rsvp(); else accessPrompt();
+      if (kind === 'presentes') await gifts(); else if (guest) rsvp(); else confirmation();
     } catch (error) {
       if (run === opening) content.innerHTML = `<p class="feature-message error" role="alert">${esc(error.message)}</p><button class="feature-button" data-switch="${kind}">Tentar novamente</button>`;
     }
@@ -138,30 +150,38 @@
   window.addEventListener('hashchange', () => {
     if (consumeInviteLink() && dialog.open) void window.openGuestArea(view);
   });
+  content.addEventListener('submit', async event => {
+    if (event.target.id !== 'public-confirmation-form') return;
+    event.preventDefault(); if (busy) return;
+    const form = event.target, box = content.querySelector('[data-confirmation-message]');
+    const run = opening;
+    busy = true; form.querySelector('button').disabled = true;
+    try {
+      guest = await request('/api/confirmation', 'POST', {
+        name: form.elements.name?.value, phone: form.elements.phone?.value,
+        confirmed: form.elements.confirmed.checked,
+        gift_id: form.dataset.giftId ? Number(form.dataset.giftId) : undefined,
+        expected_guest_id: guest?.id,
+      });
+      authError = '';
+      if (run !== opening || !dialog.open) return;
+      busy = false;
+      if (view === 'presentes') await gifts(); else rsvp();
+      notice(form.dataset.giftId ? 'Presença e presente confirmados! Obrigado pelo carinho.' : 'Presença confirmada! Sua resposta foi registrada com carinho.');
+    } catch (error) {
+      if (run === opening && box.isConnected) { box.textContent = error.message; box.classList.add('error'); box.scrollIntoView({ block: 'nearest' }); }
+    } finally { busy = false; form.querySelector('button').disabled = false; }
+  });
   content.addEventListener('click', async event => {
     const switcher = event.target.closest('[data-switch]');
     if (switcher && !busy) { void window.openGuestArea(switcher.dataset.switch); return; }
-    if (event.target.closest('[data-require-invite]')) {
-      notice('Para reservar este presente em seu nome, abra o convite individual que o casal enviou para você.');
-      content.querySelector('[data-message]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      return;
-    }
     const button = event.target.closest('[data-reserve]');
     if (!button || busy || button.disabled) return;
-    if (!confirm('Deseja reservar este presente? Para trocar depois, será necessário falar com o casal.')) return;
-    busy = true;
-    content.querySelectorAll('[data-reserve]').forEach(b => { b.disabled = true; });
-    try {
-      guest = await request('/api/guest/reservation', 'POST', { gift_id: Number(button.dataset.reserve), expected_guest_id: guest.id });
-      busy = false; await gifts(); notice('Sua escolha foi registrada! Obrigado pelo carinho.');
-    } catch (error) {
-      busy = false;
-      notice(error.message, true);
-      try { await identifyGuest(); if (!guest) { await gifts(); notice(error.message, true); } else renderGifts(await giftList()); } catch { /* Keep the actionable error visible. */ }
-    } finally { busy = false; }
+    const item = catalog.find(item => item.id === Number(button.dataset.reserve));
+    if (item) confirmation(item);
   });
   setInterval(async () => {
-    if (!dialog.open || view !== 'presentes' || busy || document.hidden || content.querySelector('[data-gift-grid]')?.contains(document.activeElement)) return;
+    if (!dialog.open || view !== 'presentes' || busy || document.hidden || content.querySelector('#public-confirmation-form') || content.querySelector('[data-gift-grid]')?.contains(document.activeElement)) return;
     const run = opening, previousGuestId = guest?.id;
     try {
       if (guest) await identifyGuest();

@@ -45,6 +45,14 @@ export async function insertGift(db, data) {
   const { sql, args } = giftStatement(data);
   return Number((await db.prepare(sql).run(...args)).lastInsertRowid);
 }
+async function reserveGift(db, guestId, giftId) {
+  const current = await db.prepare('SELECT gift_id FROM reservations WHERE guest_id=?').get(guestId);
+  if (current?.gift_id === giftId) return;
+  demand(!current, 'Você já escolheu um presente. Fale com o casal para trocar.', 409);
+  const available = await db.prepare(`${giftQuery} WHERE g.id=?`).get(giftId);
+  demand(available && available.status === 'available', 'Este presente não está mais disponível. Escolha outro.', 409);
+  await db.prepare('INSERT INTO reservations(guest_id,gift_id) VALUES(?,?)').run(guestId, giftId);
+}
 export function createApi(db, { production, origin, trustProxy, setupHash = '', setupExpires = 0 }) {
   let dummyHash;
   let activeLogins = 0;
@@ -63,6 +71,54 @@ export function createApi(db, { production, origin, trustProxy, setupHash = '', 
       // Catálogo público: nenhuma identificação do convidado ou da reserva.
       return send(await db.prepare(`SELECT id,name,description,image_url,price_cents,external_url,status
         FROM (${giftQuery}) ORDER BY id DESC`).all());
+    }
+    if (route === '/api/confirmation' && method === 'POST') {
+      const body = await jsonBody(req);
+      demand(body.confirmed === true, 'Confirme sua presença para continuar.');
+      const giftId = body.gift_id;
+      demand(giftId === undefined || (Number.isSafeInteger(giftId) && giftId > 0), 'Presente inválido.');
+      const token = cookieValue(req, 'guest_access');
+      const session = token && await db.prepare('SELECT id,access_token FROM guests WHERE access_token=?').get(token);
+      demand(body.expected_guest_id === undefined || body.expected_guest_id === session?.id,
+        'Sua sessão mudou. Reabra a confirmação e tente novamente.', 409);
+      const input = session ? null : guestInput({ name: body.name, phone: body.phone });
+      if (input) {
+        demand(input.phone, 'Informe seu telefone com DDD.');
+        const ip = trustProxy ? (req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',').at(-1).trim() : req.socket.remoteAddress;
+        const now = Date.now();
+        await db.prepare('DELETE FROM login_attempts WHERE expires_at < ?').run(now);
+        const attempt = await db.prepare(`INSERT INTO login_attempts(key,attempts,expires_at) VALUES(?,1,?)
+          ON CONFLICT(key) DO UPDATE SET attempts=attempts+1 RETURNING attempts`).get(hashToken(`confirmation:${ip}`), now + 15 * 60000);
+        demand(attempt.attempts <= 30, 'Muitas tentativas. Aguarde 15 minutos.', 429);
+      }
+      let identity;
+      try {
+        identity = await transaction(db, async tx => {
+          let current = session;
+          if (input) {
+            const matches = await tx.prepare('SELECT id,identity_key,phone,access_token FROM guests WHERE identity_key=? OR phone=?').all(input.identity_key, input.phone);
+            if (matches.length) {
+              current = matches[0];
+              demand(matches.length === 1 && current.identity_key === input.identity_key && (!current.phone || current.phone === input.phone),
+                'Nome ou telefone já cadastrado. Confira os dados ou fale com o casal.', 409);
+              // Uma confirmação existente só pode ser alterada pela sessão que a criou.
+              demand(!(await tx.prepare('SELECT guest_id FROM rsvps WHERE guest_id=?').get(current.id)) &&
+                !(await tx.prepare('SELECT guest_id FROM reservations WHERE guest_id=?').get(current.id)),
+                'Essa confirmação já foi registrada. Para alterar, use o mesmo navegador ou fale com o casal.', 409);
+              await tx.prepare('UPDATE guests SET phone=? WHERE id=?').run(input.phone, current.id);
+            } else {
+              const id = await insertGuest(tx, input);
+              current = await tx.prepare('SELECT id,access_token FROM guests WHERE id=?').get(id);
+            }
+          }
+          await tx.prepare(`INSERT INTO rsvps(guest_id,status) VALUES(?,'confirmed') ON CONFLICT(guest_id)
+            DO UPDATE SET status='confirmed',updated_at=CURRENT_TIMESTAMP`).run(current.id);
+          if (giftId !== undefined) await reserveGift(tx, current.id, giftId);
+          return current;
+        });
+      } catch (error) { sqlConflict(error, 'Este presente ou estes dados já foram confirmados. Atualize a lista e tente novamente.'); }
+      setCookie(res, 'guest_access', identity.access_token, 30 * 86400, production);
+      return send(await guestDetails(db, identity.id));
     }
     if (route === '/api/admin/setup' && method === 'POST') {
       const body = await jsonBody(req);
@@ -212,7 +268,7 @@ export function createApi(db, { production, origin, trustProxy, setupHash = '', 
     if (route.startsWith('/api/guest/')) {
       const token = cookieValue(req, 'guest_access');
       const guest = token && (await db.prepare('SELECT id,max_companions FROM guests WHERE access_token=?').get(token));
-      demand(guest, 'Abra seu link individual enviado pelo casal para continuar.', 401);
+      demand(guest, 'Informe seu nome e telefone para confirmar sua presença.', 401);
       if (route === '/api/guest/me' && method === 'GET') return send(await guestDetails(db, guest.id));
       if (route === '/api/guest/logout' && method === 'POST') { setCookie(res, 'guest_access', '', 0, production); return send({ ok: true }); }
       if (route === '/api/guest/gifts' && method === 'GET') {
@@ -220,7 +276,7 @@ export function createApi(db, { production, origin, trustProxy, setupHash = '', 
       }
       if (route === '/api/guest/rsvp' && method === 'PUT') {
         const body = await jsonBody(req);
-        demand(body.expected_guest_id === undefined || body.expected_guest_id === guest.id, 'O convite aberto em outra aba mudou. Reabra seu link individual antes de responder.', 409);
+        demand(body.expected_guest_id === undefined || body.expected_guest_id === guest.id, 'Sua sessão mudou em outra aba. Reabra a confirmação antes de responder.', 409);
         demand(['confirmed','declined'].includes(body.status), 'Selecione confirmar ou recusar.');
         demand(Array.isArray(body.companions), 'Informe os acompanhantes.');
         demand(body.companions.length <= guest.max_companions, 'Quantidade de acompanhantes acima do limite.');
@@ -244,16 +300,13 @@ export function createApi(db, { production, origin, trustProxy, setupHash = '', 
       }
       if (route === '/api/guest/reservation' && method === 'POST') {
         const body = await jsonBody(req);
-        demand(body.expected_guest_id === undefined || body.expected_guest_id === guest.id, 'O convite aberto em outra aba mudou. Reabra seu link individual antes de escolher.', 409);
+        demand(body.expected_guest_id === undefined || body.expected_guest_id === guest.id, 'Sua sessão mudou em outra aba. Reabra a confirmação antes de escolher.', 409);
         demand(Number.isSafeInteger(body.gift_id) && body.gift_id > 0, 'Presente inválido.');
         try {
           await transaction(db, async tx => {
-            const current = (await tx.prepare('SELECT gift_id FROM reservations WHERE guest_id=?').get(guest.id));
-            if (current?.gift_id === body.gift_id) return;
-            demand(!current, 'Você já escolheu um presente. Fale com o casal para trocar.', 409);
-            const available = (await tx.prepare(`${giftQuery} WHERE g.id=?`).get(body.gift_id));
-            demand(available && available.status === 'available', 'Este presente não está mais disponível. Escolha outro.', 409);
-            (await tx.prepare('INSERT INTO reservations(guest_id,gift_id) VALUES(?,?)').run(guest.id, body.gift_id));
+            demand((await tx.prepare('SELECT status FROM rsvps WHERE guest_id=?').get(guest.id))?.status === 'confirmed',
+              'Confirme sua presença antes de escolher um presente.', 409);
+            await reserveGift(tx, guest.id, body.gift_id);
           });
         } catch (error) { sqlConflict(error, 'Este presente já foi reservado ou você já possui uma reserva.'); }
         return send(await guestDetails(db, guest.id));
