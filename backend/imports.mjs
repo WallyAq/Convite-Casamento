@@ -44,7 +44,7 @@ function validateZip(buffer) {
 const aliases = {
   nome: 'name', name: 'name', telefone: 'phone', phone: 'phone', acompanhantes: 'max_companions',
   limite_acompanhantes: 'max_companions', max_companions: 'max_companions', descricao: 'description', description: 'description',
-  imagem: 'image_url', image_url: 'image_url', valor: 'price', price: 'price', link: 'external_url', external_url: 'external_url',
+  valor: 'price', price: 'price', link: 'external_url', external_url: 'external_url',
   ativo: 'active', active: 'active',
 };
 export async function parseImport(buffer, format, kind) {
@@ -59,7 +59,7 @@ export async function parseImport(buffer, format, kind) {
   demand(rows.length > 1 && rows.length <= 1001, 'Importe de 1 a 1000 linhas por arquivo.');
   const headers = rows[0].map(cell => aliases[normalize(cell ?? '').replace(/ /g, '_')]);
   demand(headers.includes('name'), 'A primeira linha deve conter a coluna nome.');
-  const allowed = kind === 'guests' ? ['name','phone','max_companions'] : ['name','description','image_url','price','external_url','active'];
+  const allowed = kind === 'guests' ? ['name','phone','max_companions'] : ['name','description','price','external_url','active'];
   demand(headers.every(h => allowed.includes(h)) && new Set(headers).size === headers.length, `Colunas aceitas: ${allowed.join(', ')} (ou equivalentes em português).`);
   return rows.slice(1).map((row, index) => {
     if (row.every(cell => cell == null || String(cell).trim() === '')) return null;

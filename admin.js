@@ -82,7 +82,7 @@
     const name = `<label>Nome<input name="name" required minlength="2" maxlength="150" value="${esc(item?.name)}"></label>`;
     $('#editor-form').innerHTML = name + (kind === 'guests'
       ? `<label>Telefone com DDD (outros países: comece com +)<input type="tel" name="phone" maxlength="30" value="${esc(item?.phone)}"></label><label>Acompanhantes permitidos<input type="number" name="max_companions" required min="0" max="20" step="1" value="${item?.max_companions || 0}"></label><p class="feature-note">Números locais recebem o código do Brasil (+55). Nomes ou telefones repetidos são bloqueados. Para homônimos, inclua um sobrenome ou identificador no nome.</p>`
-      : `<label>Descrição<textarea name="description" maxlength="2000" rows="3">${esc(item?.description)}</textarea></label><label>URL da imagem<input type="url" name="image_url" maxlength="2000" placeholder="https://…" value="${esc(item?.image_url)}"></label><label>Valor em reais (opcional)<input type="text" name="price" inputmode="decimal" placeholder="199,90" value="${item?.price_cents != null ? (item.price_cents / 100).toFixed(2).replace('.', ',') : ''}"></label><label>Link externo (opcional)<input type="url" name="external_url" maxlength="2000" placeholder="https://…" value="${esc(item?.external_url)}"></label><label class="inline-label"><input type="checkbox" name="active" ${!item || item.active ? 'checked' : ''}> Presente ativo</label><p class="feature-note">Desativar um presente impede novas reservas. Uma reserva existente permanece registrada.</p>`)
+      : `<label>Descrição<textarea name="description" maxlength="2000" rows="3">${esc(item?.description)}</textarea></label><label>Valor em reais (opcional)<input type="text" name="price" inputmode="decimal" placeholder="199,90" value="${item?.price_cents != null ? (item.price_cents / 100).toFixed(2).replace('.', ',') : ''}"></label><label>Link externo (opcional)<input type="url" name="external_url" maxlength="2000" placeholder="https://…" value="${esc(item?.external_url)}"></label><label class="inline-label"><input type="checkbox" name="active" ${!item || item.active ? 'checked' : ''}> Presente ativo</label><p class="feature-note">Desativar um presente impede novas reservas. Uma reserva existente permanece registrada.</p>`)
       + '<div class="button-row"><button class="feature-button primary" type="submit">Salvar</button><button class="feature-button" type="button" data-cancel>Cancelar</button></div>';
     $('#editor').showModal(); $('#editor-form input').focus({ preventScroll: true });
     $('#editor').scrollTop = 0;
@@ -177,7 +177,7 @@
     }
     if (button.dataset.template) {
       const csv = button.dataset.template === 'guests' ? 'nome;telefone;acompanhantes\r\nNome completo;5585999999999;1\r\n'
-        : 'nome;descricao;imagem;valor;link;ativo\r\nJogo de pratos;Para nossa casa;;199,90;;sim\r\n';
+        : 'nome;descricao;valor;link;ativo\r\nJogo de pratos;Para nossa casa;199,90;;sim\r\n';
       const url = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }));
       const link = document.createElement('a'); link.href = url; link.download = `modelo-${button.dataset.template}.csv`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
     }

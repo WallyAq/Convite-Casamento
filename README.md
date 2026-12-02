@@ -30,7 +30,7 @@ No painel, configure **Contato do casal**, cadastre convidados e presentes e use
 
 **RSVP:** os botões originais do convite abrem um formulário com nome e resposta atual. O convidado pode confirmar ou recusar e atualizar a resposta. Acompanhantes têm nome obrigatório e não podem exceder o limite. Recusar remove os acompanhantes; uma reserva de presente existente permanece até o casal liberá-la. Se a sessão mudar em outra aba, o envio verifica a identidade exibida antes de gravar.
 
-**Presentes:** nome, descrição, URL da imagem, preço opcional em reais e link opcional para loja. Sem imagem, aparece um coração; imagens que falharem têm a mesma alternativa. Status derivado: reservado se houver reserva; disponível se ativo e sem reserva; indisponível se desativado e sem reserva. Desativar preserva reservas existentes. O casal pode liberar uma reserva para permitir nova escolha. Excluir convidado ou presente remove a reserva associada após confirmação na interface.
+**Presentes:** nome, descrição, preço opcional em reais e link opcional para loja. As imagens não são exibidas na lista. Status derivado: reservado se houver reserva; disponível se ativo e sem reserva; indisponível se desativado e sem reserva. Desativar preserva reservas existentes. O casal pode liberar uma reserva para permitir nova escolha. Excluir convidado ou presente remove a reserva associada após confirmação na interface.
 
 A lista pode ser consultada por qualquer visitante pelo botão **Lista de presentes** do convite geral, sem link individual. O endpoint público `/api/gifts` retorna só os dados dos presentes e sua disponibilidade, sem nomes de convidados, tokens ou autores de reservas. Ao escolher um presente, a própria aba mostra o formulário **Confirmar presença e presente**. Nome e telefone são obrigatórios na primeira confirmação. A presença e a reserva são salvas na mesma transação: se o item ficou indisponível, nenhuma confirmação parcial é criada. O endpoint `/api/confirmation` cria ou aproveita um cadastro pendente, confirma a presença e reserva o item; novas confirmações têm limite de 30 tentativas por IP a cada 15 minutos. Sem presente, o mesmo fluxo confirma apenas a presença. Reservas exigem presença confirmada. O casal cadastra os itens em `/admin`; a lista pública oferece um atalho para esse painel protegido.
 
@@ -45,9 +45,9 @@ Use **Importar convidados** ou **Importar presentes** no painel. Há modelos CSV
 | Lista | Colunas em português | Regras |
 | --- | --- | --- |
 | Convidados | `nome`, `telefone`, `acompanhantes` | Só nome é obrigatório; telefone com DDD, acompanhantes inteiro de 0 a 20 |
-| Presentes | `nome`, `descricao`, `imagem`, `valor`, `link`, `ativo` | Só nome é obrigatório; ativo: sim/não, true/false ou 1/0; padrão sim |
+| Presentes | `nome`, `descricao`, `valor`, `link`, `ativo` | Só nome é obrigatório; ativo: sim/não, true/false ou 1/0; padrão sim |
 
-Também aceita cabeçalhos `name`, `phone`, `max_companions`, `description`, `image_url`, `price`, `external_url`, `active`, além de `limite_acompanhantes`. Não inclua colunas desconhecidas nem repita cabeçalhos. Descrição pode ter acento no cabeçalho.
+Também aceita cabeçalhos `name`, `phone`, `max_companions`, `description`, `price`, `external_url`, `active`, além de `limite_acompanhantes`. Não inclua colunas desconhecidas nem repita cabeçalhos. Descrição pode ter acento no cabeçalho.
 
 Preços: `199,90` ou `199.90`, sem `R$` ou separador de milhar. Em CSV separado por vírgula, coloque o preço com vírgula entre aspas. No Excel, telefone deve ser uma célula de texto para preservar todos os dígitos.
 
@@ -93,7 +93,7 @@ O backend aproveita o servidor Node.js existente. Usa `node:http`, `node:crypto`
 | `guests` | ID, nome, telefone, chave normalizada única, limite, token interno de sessão único |
 | `rsvps` | convidado (1:0..1), confirmed/declined, data da resposta |
 | `companions` | nome e convidado (N:1); trigger de limite e resposta confirmada |
-| `gifts` | nome, descrição, imagem, preço em centavos, loja, ativo |
+| `gifts` | nome, descrição, imagem (campo legado), preço em centavos, loja, ativo |
 | `reservations` | convidado único e presente único (cada lado 1:0..1), data |
 | `settings` | registro único com nome do casal nas mensagens e WhatsApp |
 
@@ -112,7 +112,7 @@ No Turso, as reservas usam transação remota no modo `write`, compartilhada por
 - Todas as rotas administrativas de dados validam sessão no servidor. `/admin` e seu HTML contêm apenas a interface vazia; os dados são buscados após autenticação.
 - A confirmação inicial é pública, com nome, telefone e confirmação explícita. Atualizações posteriores usam o cookie emitido nesse navegador. Listas de convidados, telefones, tokens e autores das reservas não são expostos pela API de convidados.
 - Senhas e tokens não são registrados pelo servidor. Tokens de sessão de convidados ficam no banco privado; proteja backups e o acesso ao volume.
-- SQL preparado, validação de nomes, limites, preços, URLs HTTP/HTTPS, escaping no frontend, CSP e Referrer-Policy. Imagens remotas não recebem o link do convite como Referer.
+- SQL preparado, validação de nomes, limites, preços, URLs HTTP/HTTPS, escaping no frontend, CSP e Referrer-Policy.
 - Só uma lista explícita de arquivos e mídia é servida; `.env`, banco, backups, fontes do backend e dependências são bloqueados.
 
 ## Configuração
@@ -190,6 +190,6 @@ npm run test:browser
 
 O primeiro comando usa o test runner do Node e bancos temporários reais: autenticação, logout, bloqueio de arquivos privados, CSRF, tentativas de login, CRUD, duplicados, compatibilidade de links antigos, confirmação pública sem link, confirmação/recusa/atualização, limite de acompanhantes no banco, isolamento, concorrência de reservas com requisições simultâneas, unicidade SQL, preços/URLs, imports CSV/XLSX com rollback, persistência e cookies de produção. Inclui o adaptador libSQL real, duas conexões/instâncias concorrentes, transações, rollback de batch, configuração da primeira conta e a lista de arquivos publicados pelo build.
 
-O segundo usa Playwright com Google Chrome instalado (`channel: chrome`). Para outro executável Chromium, defina `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`. Cobre painel, cadastro, importação, filtros, RSVP, acompanhantes, reserva, persistência após recarregar, mensagens `wa.me`, imagem indisponível, atualização do painel, música pausada ao perder foco e ausência de overflow em 390px. Capturas ficam em `test-results/`, fora do Git. Nenhum teste envia mensagem ou grava dados no banco real.
+O segundo usa Playwright com Google Chrome instalado (`channel: chrome`). Para outro executável Chromium, defina `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`. Cobre painel, cadastro, importação, filtros, RSVP, acompanhantes, reserva, persistência após recarregar, mensagens `wa.me`, lista de presentes sem imagens, atualização do painel, música pausada ao perder foco e ausência de overflow em 390px. Capturas ficam em `test-results/`, fora do Git. Nenhum teste envia mensagem ou grava dados no banco real.
 
 Referências técnicas: [SQLite no Node 24](https://nodejs.org/download/release/latest-v24.x/docs/api/sqlite.html), [leitor de Excel](https://github.com/catamphetamine/read-excel-file). A [barra da Vercel](https://vercel.com/docs/vercel-toolbar/managing-toolbar), quando presente, pode ser desativada em Settings → General → Vercel Toolbar; ela não faz parte do design do convite.

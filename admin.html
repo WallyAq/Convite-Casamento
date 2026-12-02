@@ -4,8 +4,8 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
   <title>Com carinho | Painel do casal</title>
-  <link rel="stylesheet" href="/style.css?v=convite-20261201-2">
-  <script src="/admin.js?v=3" defer></script>
+  <link rel="stylesheet" href="/style.css?v=convite-20261201-3">
+  <script src="/admin.js?v=4" defer></script>
 </head>
 <body class="admin-page feature-area">
   <main class="admin-shell">
@@ -36,7 +36,7 @@
       </section>
       <section id="gifts-panel" aria-label="Gerenciar presentes" hidden>
         <div class="section-heading"><h2>Gestos de carinho</h2><button class="feature-button primary" data-new="gifts">Adicionar presente</button></div>
-        <details class="import-area"><summary>Importar presentes por CSV ou Excel</summary><p class="feature-note">Colunas: nome, descricao, imagem, valor, link, ativo. Só nome é obrigatório. Valor em reais (199,90), sem separador de milhar. Ativo: sim ou não. Imagens e links devem começar com https://. Até 1000 linhas e 2 MB.</p><button class="feature-button" data-template="gifts">Baixar modelo CSV</button>
+        <details class="import-area"><summary>Importar presentes por CSV ou Excel</summary><p class="feature-note">Colunas: nome, descricao, valor, link, ativo. Só nome é obrigatório. Valor em reais (199,90), sem separador de milhar. Ativo: sim ou não. Links devem começar com https://. Até 1000 linhas e 2 MB.</p><button class="feature-button" data-template="gifts">Baixar modelo CSV</button>
           <form data-import="gifts"><label>Arquivo CSV UTF-8 ou Excel .xlsx<input type="file" name="file" accept=".csv,.xlsx" required></label><button class="feature-button" type="submit">Importar presentes</button></form></details>
         <div class="filters"><label>Pesquisar presente<input type="search" id="gift-search" placeholder="Nome do presente"></label><label>Disponibilidade<select id="gift-filter"><option value="">Todos</option><option value="available">Disponível</option><option value="reserved">Reservado</option><option value="unavailable">Indisponível</option></select></label></div>
         <div id="gift-list" class="admin-list"></div>

@@ -59,6 +59,7 @@ test('fluxos completos no navegador, computador e celular', { timeout: 120000 },
   await admin.getByRole('heading', { name: 'Importado CSV' }).waitFor();
   await admin.getByRole('button', { name: 'Presentes', exact: true }).click();
   await admin.getByRole('button', { name: 'Adicionar presente' }).click();
+  assert.equal(await admin.locator('#editor-form [name=image_url]').count(), 0);
   await admin.locator('#editor-form [name=name]').fill('Presente cadastrado');
   await admin.locator('#editor-form [name=price]').fill('50,00');
   await admin.locator('#editor-form button[type=submit]').click();
@@ -95,7 +96,8 @@ test('fluxos completos no navegador, computador e celular', { timeout: 120000 },
   assert.equal(await page.locator('[data-reserve]:enabled').count(), 0);
   const giftWhatsApp = new URL(await page.getByRole('link', { name: 'Avisar o casal pelo WhatsApp' }).getAttribute('href'));
   assert.match(giftWhatsApp.searchParams.get('text'), /Ana Convidada.*Jogo de pratos/);
-  await page.locator('.gift-card').filter({ has: page.getByRole('heading', { name: 'Jogo de pratos', exact: true }) }).locator('.gift-placeholder').waitFor({ state: 'visible' });
+  const giftCard = page.locator('.gift-card').filter({ has: page.getByRole('heading', { name: 'Jogo de pratos', exact: true }) });
+  assert.equal(await giftCard.locator('img, .gift-placeholder').count(), 0);
   await page.screenshot({ path: 'test-results/gifts-mobile.png' });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'convite sem rolagem horizontal no celular');
   assert.ok(await page.locator('.information').evaluate(el => el.scrollWidth <= el.clientWidth), 'modal sem rolagem horizontal');

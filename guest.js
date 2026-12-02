@@ -111,16 +111,12 @@
     const grid = content.querySelector('[data-gift-grid]');
     if (!grid) return;
     grid.innerHTML = gifts.length ? gifts.map(item => `<article class="gift-card">
-      ${item.image_url ? `<img src="${esc(item.image_url)}" alt="${esc(item.name)}" loading="lazy" referrerpolicy="no-referrer">` : '<div class="gift-placeholder" aria-label="Presente sem foto">♡</div>'}
       <div class="gift-body"><span class="badge ${item.status}">${item.mine ? 'Sua escolha' : labels[item.status]}</span>
       <h3>${esc(item.name)}</h3><p>${esc(item.description)}</p>
       ${item.price_cents !== null ? `<p>${esc(money(item.price_cents))}</p>` : ''}
       ${item.external_url ? `<a href="${esc(item.external_url)}" target="_blank" rel="noopener noreferrer">Ver detalhes na loja ↗</a>` : ''}
       <button class="feature-button primary" data-reserve="${item.id}" ${guest?.gift || item.status !== 'available' || busy ? 'disabled' : ''}>${item.mine ? 'Escolha registrada' : item.status === 'available' ? 'Escolher este presente' : labels[item.status]}</button></div></article>`).join('')
       : '<p>A lista de presentes está sendo preparada pelo casal. Volte em breve.</p>';
-    grid.querySelectorAll('img').forEach(img => img.addEventListener('error', () => {
-      const fallback = document.createElement('div'); fallback.className = 'gift-placeholder'; fallback.textContent = '♡'; fallback.setAttribute('aria-label', 'Imagem indisponível'); img.replaceWith(fallback);
-    }, { once: true }));
   }
   async function gifts() {
     content.innerHTML = `${welcome()}<div data-message class="feature-message" role="status" aria-live="polite"></div>

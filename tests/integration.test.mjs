@@ -183,6 +183,7 @@ test('CSV: aspas, UTF-8, cabeçalhos, limites e importação atômica', async t 
   const gifts = await importCSV('gifts', 'nome;descricao;valor;ativo\nPratos;Descrição;199,90;sim\nCopos;;;não');
   assert.equal(gifts.status, 201);
   assert.equal(db.prepare("SELECT active FROM gifts WHERE name='Copos'").get().active, 0);
+  assert.equal((await importCSV('gifts', 'nome;imagem\nTeste;https://example.com/image.jpg')).status, 400);
   assert.equal((await importCSV('gifts', 'nome;valor\nTeste;abc')).status, 400);
   assert.equal((await importCSV('guests', 'nome\n' + 'Teste\n'.repeat(1001))).status, 400);
   assert.equal((await importCSV('guests', 'x'.repeat(2 * 1024 * 1024 + 1))).status, 413);

@@ -387,8 +387,6 @@ html { scroll-behavior: smooth; }
 .guest-welcome strong { display: block; margin-top: 8px; font: 24px/1.5 Elegant, Georgia, serif; overflow-wrap: anywhere; }
 .gift-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 24px; text-align: left; margin-top: 24px; }
 .gift-card { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line); background: var(--paper); }
-.gift-card > img, .gift-placeholder { display: block; width: 100%; height: 180px; object-fit: contain; background: #fafafa; border-bottom: 1px solid var(--line); }
-.gift-placeholder { display: grid; place-items: center; font: 54px Elegant, Georgia, serif; color: #9b9b98; }
 .gift-body { flex: 1; padding: 22px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 .gift-body h3 { margin: 0; }
 .gift-body p { margin: 0; font-size: 17px; white-space: pre-line; }
